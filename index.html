@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>考研英语长难句分析 - 互动教学课件</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <!-- Chosen Palette: Academic Focus -->
+    <!-- Colors: Slate (Bg), Indigo (Primary), Rose (Subject), Cyan (Modifier), Amber (Logic) -->
+    <style>
+        body { font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; background-color: #f8fafc; }
+        
+        /* Sentence Word Styling */
+        .word {
+            display: inline-block;
+            padding: 4px 2px;
+            margin: 0 1px;
+            border-radius: 4px;
+            transition: all 0.3s ease;
+            position: relative;
+            line-height: 1.8;
+            font-size: 1.25rem;
+            cursor: default;
+        }
+
+        /* Highlighting Classes */
+        .hl-subject { background-color: #fee2e2; color: #991b1b; border-bottom: 2px solid #ef4444; font-weight: bold; } /* Red */
+        .hl-verb { background-color: #fef3c7; color: #92400e; border-bottom: 2px solid #f59e0b; font-weight: bold; } /* Amber */
+        .hl-object { background-color: #dcfce7; color: #166534; border-bottom: 2px solid #22c55e; font-weight: bold; } /* Green */
+        .hl-modifier { background-color: #e0f2fe; color: #075985; border-bottom: 2px dashed #0ea5e9; } /* Blue */
+        .hl-dim { opacity: 0.3; filter: grayscale(100%); }
+        .hl-hidden { display: none; }
+        
+        /* Animation */
+        .fade-in { animation: fadeIn 0.5s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .step-card { border-left: 4px solid transparent; transition: all 0.3s; }
+        .step-card.active { border-left-color: #4f46e5; background-color: #eef2ff; }
+    </style>
+    <!-- Application Structure Plan:
+         1. Layout: Sidebar (Case Navigation) + Main Content (Interactive Whiteboard) + Right Panel (Teacher's Notes).
+         2. Interaction: "Step-by-Step Reveal". Teacher controls the flow. 
+            - State 0: Raw Sentence.
+            - State 1: "Scalpel" (Subject/Verb).
+            - State 2: "Forceps" (Modifiers).
+            - State 3: "Suture" (Logic/Translation).
+         3. Content: Mapped directly from the uploaded docx.
+    -->
+    <!-- Visualization & Content Choices:
+         - Chart.js: Used for a "Difficulty Radar" on the Welcome Screen to engage students.
+         - Highlights: CSS-based semantic highlighting.
+         - NO SVG/Mermaid.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="flex h-screen overflow-hidden text-slate-800">
+
+    <!-- Sidebar: Case Navigation -->
+    <aside class="w-64 bg-slate-900 text-slate-300 flex flex-col shadow-xl z-20">
+        <div class="p-4 border-b border-slate-700 bg-slate-800">
+            <h1 class="text-lg font-bold text-white flex items-center">
+                <span class="text-2xl mr-2">👨‍🏫</span>
+                <span>长难句分析课件</span>
+            </h1>
+            <p class="text-xs text-slate-400 mt-1">考研英语一 · 深度拆解</p>
+        </div>
+        
+        <nav class="flex-1 overflow-y-auto p-2 space-y-1" id="navContainer">
+            <!-- Navigation Items Injected Here -->
+        </nav>
+
+        <div class="p-4 border-t border-slate-700 text-xs text-center text-slate-500">
+            教师专用版 V1.0
+        </div>
+    </aside>
+
+    <!-- Main Content: Interactive Whiteboard -->
+    <main class="flex-1 flex flex-col relative bg-slate-50">
+        
+        <!-- Header / Toolbar -->
+        <header class="bg-white h-16 border-b border-slate-200 flex justify-between items-center px-6 shadow-sm z-10">
+            <div class="flex items-center">
+                <span class="bg-indigo-100 text-indigo-700 text-xs font-bold px-2 py-1 rounded uppercase tracking-wide mr-3" id="caseType">Type</span>
+                <h2 class="text-xl font-bold text-slate-800" id="caseTitle">选择一个案例开始</h2>
+            </div>
+            <div class="flex space-x-2">
+                <button onclick="setStep(0)" class="step-btn px-4 py-2 text-sm font-medium rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition">👀 原句</button>
+                <button onclick="setStep(1)" class="step-btn px-4 py-2 text-sm font-medium rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition border border-red-200">🔪 1. 寻主干</button>
+                <button onclick="setStep(2)" class="step-btn px-4 py-2 text-sm font-medium rounded-lg bg-sky-50 text-sky-600 hover:bg-sky-100 transition border border-sky-200">🧅 2. 括修饰</button>
+                <button onclick="setStep(3)" class="step-btn px-4 py-2 text-sm font-medium rounded-lg bg-indigo-50 text-indigo-600 hover:bg-indigo-100 transition border border-indigo-200">🧠 3. 理逻辑</button>
+            </div>
+        </header>
+
+        <!-- Whiteboard Area -->
+        <div class="flex-1 overflow-y-auto p-8 flex flex-col items-center">
+            
+            <!-- Sentence Display -->
+            <div class="w-full max-w-4xl bg-white rounded-xl shadow-lg border border-slate-200 p-8 mb-8 min-h-[200px] flex items-center justify-center relative overflow-hidden transition-all duration-500" id="board">
+                <div class="absolute top-0 left-0 w-2 h-full bg-indigo-500"></div>
+                <div id="sentenceContainer" class="text-left font-serif text-slate-700 leading-loose w-full">
+                    <!-- Words injected here -->
+                    <div class="text-center text-slate-400">请从左侧选择一个教学案例</div>
+                </div>
+            </div>
+
+            <!-- Analysis Dashboard (Bottom Half) -->
+            <div class="w-full max-w-4xl grid grid-cols-1 md:grid-cols-3 gap-6 fade-in" id="analysisPanel" style="display: none;">
+                
+                <!-- Step 1 Card -->
+                <div class="step-card bg-white p-5 rounded-lg shadow border border-slate-100" id="card1">
+                    <div class="flex items-center mb-3 text-red-600">
+                        <span class="text-xl mr-2">🔪</span>
+                        <h3 class="font-bold">寻主干 (The King)</h3>
+                    </div>
+                    <div class="text-sm text-slate-600 space-y-2" id="step1Content">
+                        <!-- Content -->
+                    </div>
+                </div>
+
+                <!-- Step 2 Card -->
+                <div class="step-card bg-white p-5 rounded-lg shadow border border-slate-100" id="card2">
+                    <div class="flex items-center mb-3 text-sky-600">
+                        <span class="text-xl mr-2">🧅</span>
+                        <h3 class="font-bold">括修饰 (Layers)</h3>
+                    </div>
+                    <div class="text-sm text-slate-600 space-y-2" id="step2Content">
+                        <!-- Content -->
+                    </div>
+                </div>
+
+                <!-- Step 3 Card -->
+                <div class="step-card bg-white p-5 rounded-lg shadow border border-slate-100" id="card3">
+                    <div class="flex items-center mb-3 text-indigo-600">
+                        <span class="text-xl mr-2">🧠</span>
+                        <h3 class="font-bold">理逻辑 (Logic)</h3>
+                    </div>
+                    <div class="text-sm text-slate-600 space-y-2" id="step3Content">
+                        <!-- Content -->
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Right Panel: Teacher's Notes & Pitfalls -->
+    <aside class="w-80 bg-white border-l border-slate-200 shadow-lg flex flex-col z-20 overflow-y-auto">
+        <div class="p-5 border-b border-slate-100 bg-slate-50">
+            <h3 class="font-bold text-slate-700 uppercase tracking-wider text-xs">📝 教学备课笔记</h3>
+        </div>
+        
+        <div class="p-5 space-y-6" id="notesContainer">
+            
+            <!-- Default Welcome State -->
+            <div id="welcomeState">
+                <div class="bg-blue-50 p-4 rounded-lg border border-blue-100 mb-6">
+                    <h4 class="font-bold text-blue-800 mb-2">课程概览</h4>
+                    <p class="text-sm text-blue-600">本课件包含7个核心长难句案例，覆盖倒装、省略、同位语等高频考点。</p>
+                </div>
+                
+                <h4 class="font-bold text-slate-600 mb-4 text-sm text-center">难度分布图</h4>
+                <div style="height: 200px; width: 100%;">
+                    <canvas id="radarChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Dynamic Notes State -->
+            <div id="caseNotes" class="hidden space-y-6">
+                
+                <!-- Translation Box -->
+                <div>
+                    <h4 class="text-xs font-bold text-slate-400 uppercase mb-2">85分参考译文</h4>
+                    <div class="bg-indigo-50 p-3 rounded text-indigo-900 text-sm font-medium leading-relaxed" id="transText"></div>
+                </div>
+
+                <!-- Pitfalls Box -->
+                <div>
+                    <h4 class="text-xs font-bold text-slate-400 uppercase mb-2">🚫 避坑指南 (Student Traps)</h4>
+                    <div class="bg-rose-50 p-3 rounded border border-rose-100 space-y-2" id="pitfallText"></div>
+                </div>
+
+                <!-- Key Grammar Box -->
+                <div>
+                    <h4 class="text-xs font-bold text-slate-400 uppercase mb-2">🔑 核心考点</h4>
+                    <div class="flex flex-wrap gap-2" id="tagsContainer"></div>
+                </div>
+
+            </div>
+        </div>
+    </aside>
+
+    <script>
+        // --- DATA FROM UPLOADED FILE ---
+        const courseData = [
+            {
+                id: 'c1',
+                type: '视觉干扰',
+                title: 'Trap 1: 倒装宾语与插入语',
+                source: '2006年 翻译',
+                // I shall define him as an individual who has elected as his primary duty and pleasure in life the activity of thinking in a Socratic way.
+                words: [
+                    {t:"I", s:0, r:"s"}, {t:"shall", s:0, r:"v"}, {t:"define", s:0, r:"v"}, {t:"him", s:0, r:"o"},
+                    {t:"as", s:0, r:"m"}, {t:"an", s:0, r:"m"}, {t:"individual", s:0, r:"m"},
+                    {t:"who", s:1, r:"m"}, {t:"has", s:1, r:"v"}, {t:"elected", s:1, r:"v"},
+                    {t:"as", s:1, r:"m"}, {t:"his", s:1, r:"m"}, {t:"primary", s:1, r:"m"}, {t:"duty", s:1, r:"m"}, {t:"and", s:1, r:"m"}, {t:"pleasure", s:1, r:"m"}, {t:"in", s:1, r:"m"}, {t:"life", s:1, r:"m"}, // Inserted Part
+                    {t:"the", s:1, r:"o"}, {t:"activity", s:1, r:"o"}, {t:"of", s:1, r:"m"}, {t:"thinking", s:1, r:"m"}, {t:"in", s:1, r:"m"}, {t:"a", s:1, r:"m"}, {t:"Socratic", s:1, r:"m"}, {t:"way.", s:1, r:"m"} // Real Object
+                ],
+                step1: "<strong>核心主干：</strong> I shall define him as an individual.<br>直译：我要把他定义为一个人。",
+                step2: "<strong>难点：</strong> 定语从句 <em>who has elected...</em><br>这里有一个巨大的陷阱：宾语后置。<br>结构：elect A as B -> elect [as B] [A]<br>A (宾语) = the activity...<br>B (补语) = as his primary duty...",
+                step3: "<strong>逻辑重组：</strong><br>他把“以苏格拉底方式思考的活动”，视作“人生主要的职责和乐趣”。",
+                trans: "我会把他定义为这样的人：他把以苏格拉底方式进行思考的活动，视作自己人生主要的目标与乐趣。",
+                pitfalls: "<p>❌ 错误：他选了他的职责和乐趣去思考...</p><p>✅ 技巧：看到 elect as... 马上往后找宾语。</p>",
+                tags: ["定语从句", "宾语后置"]
+            },
+            {
+                id: 'c2',
+                type: '视觉干扰',
+                title: 'Trap 2: 同位语从句隔离',
+                source: '2008年 Use of English',
+                // The idea that some groups of people may be more intelligent than others is one of those hypotheses that dare not speak its name.
+                words: [
+                    {t:"The", s:0, r:"s"}, {t:"idea", s:0, r:"s"},
+                    {t:"that", s:1, r:"m"}, {t:"some", s:1, r:"m"}, {t:"groups", s:1, r:"m"}, {t:"of", s:1, r:"m"}, {t:"people", s:1, r:"m"}, {t:"may", s:1, r:"m"}, {t:"be", s:1, r:"m"}, {t:"more", s:1, r:"m"}, {t:"intelligent", s:1, r:"m"}, {t:"than", s:1, r:"m"}, {t:"others", s:1, r:"m"}, // Appositive
+                    {t:"is", s:0, r:"v"},
+                    {t:"one", s:0, r:"o"}, {t:"of", s:0, r:"o"}, {t:"those", s:0, r:"o"}, {t:"hypotheses", s:0, r:"o"},
+                    {t:"that", s:2, r:"m"}, {t:"dare", s:2, r:"m"}, {t:"not", s:2, r:"m"}, {t:"speak", s:2, r:"m"}, {t:"its", s:2, r:"m"}, {t:"name.", s:2, r:"m"} // Attributive
+                ],
+                step1: "<strong>核心主干：</strong> The idea is one of those hypotheses.<br>这个观点是那些假设中的一个。",
+                step2: "<strong>双重修饰：</strong><br>1. 同位语从句 (that some groups...)：解释 idea 的内容。<br>2. 定语从句 (that dare not...)：修饰 hypotheses。",
+                step3: "<strong>逻辑：</strong><br>“人群智商有高低”这个观点，是一个“不敢说出名字”(禁忌)的假设。",
+                trans: "“有些人群比其他人权更聪明”这一观点，属于那些不敢公之于众的假设之一。",
+                pitfalls: "<p>❌ 错误：主语看成 people。</p><p>✅ 技巧：主谓分离长达10个词，看到 idea 直接跳过从句找 is。</p>",
+                tags: ["同位语从句", "主谓分离", "双that干扰"]
+            },
+            {
+                id: 'c3',
+                type: '头重脚轻',
+                title: 'Challenge 1: 同位语拉长主语',
+                source: '经典例句',
+                // The widely held belief that high-quality public education is the best guarantor of economic mobility and social equity in a democratic society is currently under attack.
+                words: [
+                    {t:"The", s:0, r:"s"}, {t:"widely", s:0, r:"s"}, {t:"held", s:0, r:"s"}, {t:"belief", s:0, r:"s"},
+                    {t:"that", s:1, r:"m"}, {t:"high-quality", s:1, r:"m"}, {t:"public", s:1, r:"m"}, {t:"education", s:1, r:"m"}, {t:"is", s:1, r:"m"}, {t:"the", s:1, r:"m"}, {t:"best", s:1, r:"m"}, {t:"guarantor", s:1, r:"m"}, {t:"of", s:1, r:"m"}, {t:"...", s:1, r:"m"}, {t:"society", s:1, r:"m"},
+                    {t:"is", s:0, r:"v"},
+                    {t:"currently", s:0, r:"m"}, {t:"under", s:0, r:"o"}, {t:"attack.", s:0, r:"o"}
+                ],
+                step1: "<strong>核心主干：</strong> The belief is under attack.<br>这个信念正在受到攻击。",
+                step2: "<strong>巨大同位语：</strong><br>that...society 全是解释 belief 的。<br>内容：优质教育是社会公平的最佳保障。",
+                step3: "<strong>阅读策略：</strong><br>如果是考场阅读，中间的同位语可以略读！抓住“旧观念被攻击”这一核心逻辑即可。",
+                trans: "人们普遍持有的那种认为优质公共教育是民主社会中经济流动和社会公平的最佳保障的信念，目前正受到攻击。",
+                pitfalls: "<p>❌ 错误：迷失在长主语中。</p><p>✅ 技巧：快速扫描，直到找到倒数第四个词 is。</p>",
+                tags: ["长主语", "同位语"]
+            },
+            {
+                id: 'c4',
+                type: '头重脚轻',
+                title: 'Challenge 2: 介词短语层层包裹',
+                source: '经典例句',
+                // The question of whether the legal profession can maintain its monopoly on providing legal services in an age of internet automation remains unanswered.
+                words: [
+                    {t:"The", s:0, r:"s"}, {t:"question", s:0, r:"s"},
+                    {t:"of", s:1, r:"m"}, {t:"whether", s:1, r:"m"}, {t:"the", s:1, r:"m"}, {t:"legal", s:1, r:"m"}, {t:"profession", s:1, r:"m"}, {t:"can", s:1, r:"m"}, {t:"maintain", s:1, r:"m"}, {t:"its", s:1, r:"m"}, {t:"monopoly...", s:1, r:"m"},
+                    {t:"remains", s:0, r:"v"},
+                    {t:"unanswered.", s:0, r:"o"}
+                ],
+                step1: "<strong>核心主干：</strong> The question remains unanswered.<br>这个问题依然悬而未决。",
+                step2: "<strong>修饰套娃：</strong><br>of whether... (修饰 question)<br>maintain monopoly (从句谓宾)<br>on providing... (修饰 monopoly)<br>in an age... (修饰 providing)",
+                step3: "<strong>逻辑：</strong><br>主干：问题无解。<br>细节：律师行业在AI时代还能垄断吗？",
+                trans: "关于法律行业在互联网自动化时代能否维持其提供法律服务垄断地位的问题，依然没有答案。",
+                pitfalls: "<p>❌ 错误：把 maintain 当作全句谓语。</p><p>✅ 技巧：用手指按住 The question，往后找动词 remains。</p>",
+                tags: ["长主语", "介词短语"]
+            },
+            {
+                id: 'c5',
+                type: '隐形怪兽',
+                title: 'Monster 1: 完全倒装',
+                source: '经典例句',
+                // Of even greater importance to the individual than the training of the mind is the cultivation of the character.
+                words: [
+                    {t:"Of", s:1, r:"o"}, {t:"even", s:1, r:"o"}, {t:"greater", s:1, r:"o"}, {t:"importance", s:1, r:"o"},
+                    {t:"to", s:2, r:"m"}, {t:"the", s:2, r:"m"}, {t:"individual", s:2, r:"m"},
+                    {t:"than", s:2, r:"m"}, {t:"the", s:2, r:"m"}, {t:"training", s:2, r:"m"}, {t:"of", s:2, r:"m"}, {t:"the", s:2, r:"m"}, {t:"mind", s:2, r:"m"},
+                    {t:"is", s:0, r:"v"},
+                    {t:"the", s:0, r:"s"}, {t:"cultivation", s:0, r:"s"}, {t:"of", s:0, r:"s"}, {t:"the", s:0, r:"s"}, {t:"character.", s:0, r:"s"}
+                ],
+                step1: "<strong>寻主干：</strong> 句首是介词短语 Of... importance，不能做主语！<br>直接跳到 is 后面。<br>主语：The cultivation of the character.",
+                step2: "<strong>还原语序：</strong><br>The cultivation... is of even greater importance than...",
+                step3: "<strong>逻辑：</strong><br>性格培养 > 头脑训练。",
+                trans: "对于个人而言，性格的培养比头脑的训练更为重要。",
+                pitfalls: "<p>❌ 错误：找不到主语。</p><p>✅ 技巧：Of.../Adj... + Be -> 往后找主语。</p>",
+                tags: ["完全倒装", "表语前置"]
+            },
+            {
+                id: 'c6',
+                type: '隐形怪兽',
+                title: 'Monster 2: 比较级省略',
+                source: '经典例句',
+                // We are less likely to be harmed by the risks we choose than by those chosen for us.
+                words: [
+                    {t:"We", s:0, r:"s"}, {t:"are", s:0, r:"v"}, {t:"less", s:0, r:"m"}, {t:"likely", s:0, r:"o"},
+                    {t:"to", s:0, r:"o"}, {t:"be", s:0, r:"o"}, {t:"harmed", s:0, r:"o"},
+                    {t:"by", s:1, r:"m"}, {t:"the", s:1, r:"m"}, {t:"risks", s:1, r:"m"}, {t:"we", s:1, r:"m"}, {t:"choose", s:1, r:"m"},
+                    {t:"than", s:0, r:"m"},
+                    {t:"[we are likely to be harmed]", s:2, r:"m", hidden:true}, // Omitted
+                    {t:"by", s:2, r:"m"}, {t:"those", s:2, r:"m"}, {t:"chosen", s:2, r:"m"}, {t:"for", s:2, r:"m"}, {t:"us.", s:2, r:"m"}
+                ],
+                step1: "<strong>主干：</strong> We are less likely to be harmed.<br>我们不太可能受伤害。",
+                step2: "<strong>找对称：</strong><br>than 后面是 by...<br>对应前面的 by the risks...<br>省略了主谓 we are likely to be harmed。",
+                step3: "<strong>逻辑（天平思维）：</strong><br>自选风险(A) < 被选风险(B)<br>别人强加的风险更危险。",
+                trans: "比起那些强加给我们的风险，我们要比较少受到自己选择的风险的伤害。",
+                pitfalls: "<p>❌ 错误：看不懂 than 后面跟个介词是什么鬼。</p><p>✅ 技巧：两边一定要对齐！补全省略。</p>",
+                tags: ["比较级", "省略"]
+            },
+            {
+                id: 'c7',
+                type: '隐形怪兽',
+                title: 'Boss: 倒装+省略+否定',
+                source: '经典例句',
+                // Nowhere do 1980 census statistics dramatically reflect the changes in the American family more than in the rise of the number of children living with only one parent.
+                words: [
+                    {t:"Nowhere", s:0, r:"m"},
+                    {t:"do", s:0, r:"v"}, {t:"1980", s:0, r:"s"}, {t:"census", s:0, r:"s"}, {t:"statistics", s:0, r:"s"},
+                    {t:"dramatically", s:0, r:"m"}, {t:"reflect", s:0, r:"v"},
+                    {t:"the", s:0, r:"o"}, {t:"changes", s:0, r:"o"}, {t:"in", s:1, r:"m"}, {t:"the", s:1, r:"m"}, {t:"American", s:1, r:"m"}, {t:"family", s:1, r:"m"},
+                    {t:"more", s:0, r:"m"}, {t:"than", s:0, r:"m"},
+                    {t:"in", s:2, r:"m"}, {t:"the", s:2, r:"m"}, {t:"rise", s:2, r:"m"}, {t:"of...", s:2, r:"m"}
+                ],
+                step1: "<strong>倒装识别：</strong> 句首 Nowhere (否定) -> do statistics reflect (倒装)。<br>正常语序：Statistics do reflect... nowhere...",
+                step2: "<strong>比较与省略：</strong><br>more... than...<br>A: Nowhere (任何地方都不如)<br>B: in the rise of... (在这里最明显)",
+                step3: "<strong>翻译逻辑：</strong><br>最体现家庭变迁的，莫过于单亲家庭数量的上升。",
+                trans: "1980年的人口普查数据中最能显著体现美国家庭变迁的，莫过于单亲家庭儿童数量的上升。",
+                pitfalls: "<p>✅ 技巧：最高级含义 = 否定词 + 比较级。</p>",
+                tags: ["否定倒装", "比较级", "最高级含义"]
+            }
+        ];
+
+        let currentStep = 0;
+        let currentCaseIndex = -1;
+
+        // --- INIT ---
+        window.addEventListener('DOMContentLoaded', () => {
+            renderNav();
+            initChart();
+        });
+
+        // --- RENDER FUNCTIONS ---
+        function renderNav() {
+            const container = document.getElementById('navContainer');
+            
+            // Group by type
+            const groups = {};
+            courseData.forEach((item, index) => {
+                if (!groups[item.type]) groups[item.type] = [];
+                groups[item.type].push({ ...item, index });
+            });
+
+            for (const [type, items] of Object.entries(groups)) {
+                const header = document.createElement('div');
+                header.className = "px-3 py-2 text-xs font-bold text-slate-500 uppercase mt-2";
+                header.textContent = type;
+                container.appendChild(header);
+
+                items.forEach(item => {
+                    const btn = document.createElement('button');
+                    btn.className = "w-full text-left px-3 py-2 text-sm text-slate-300 hover:bg-slate-700 hover:text-white rounded transition flex items-center";
+                    btn.innerHTML = `<span class="truncate">${item.title}</span>`;
+                    btn.onclick = () => loadCase(item.index);
+                    container.appendChild(btn);
+                });
+            }
+        }
+
+        function loadCase(index) {
+            currentCaseIndex = index;
+            const data = courseData[index];
+            
+            // UI Update
+            document.getElementById('welcomeState').style.display = 'none';
+            document.getElementById('caseNotes').classList.remove('hidden');
+            document.getElementById('analysisPanel').style.display = 'grid';
+            
+            document.getElementById('caseType').textContent = data.type;
+            document.getElementById('caseTitle').textContent = data.title;
+            
+            // Populate Notes
+            document.getElementById('transText').textContent = data.trans;
+            document.getElementById('pitfallText').innerHTML = data.pitfalls;
+            document.getElementById('tagsContainer').innerHTML = data.tags.map(t => `<span class="text-xs bg-slate-200 text-slate-600 px-2 py-1 rounded">${t}</span>`).join('');
+            
+            // Populate Steps Content
+            document.getElementById('step1Content').innerHTML = data.step1;
+            document.getElementById('step2Content').innerHTML = data.step2;
+            document.getElementById('step3Content').innerHTML = data.step3;
+
+            // Render Sentence
+            renderSentence(data.words);
+            
+            // Reset to Step 0
+            setStep(0);
+        }
+
+        function renderSentence(words) {
+            const container = document.getElementById('sentenceContainer');
+            container.innerHTML = '';
+            
+            words.forEach(w => {
+                const span = document.createElement('span');
+                if (w.hidden) {
+                    span.textContent = w.t;
+                    span.className = "word hl-hidden"; // Initially hidden
+                    span.dataset.hidden = "true";
+                } else {
+                    span.textContent = w.t + " ";
+                    span.className = "word";
+                }
+                span.dataset.role = w.r; // s=subject, v=verb, o=object, m=modifier
+                span.dataset.step = w.s; // 0=base, 1=mod, 2=logic
+                container.appendChild(span);
+            });
+        }
+
+        function setStep(step) {
+            currentStep = step;
+            const words = document.querySelectorAll('.word');
+            const cards = [
+                document.getElementById('card1'),
+                document.getElementById('card2'),
+                document.getElementById('card3')
+            ];
+
+            // Reset Cards
+            cards.forEach(c => c.classList.remove('active', 'ring-2', 'ring-indigo-400'));
+
+            // Reset Words
+            words.forEach(w => {
+                w.className = 'word'; // Reset base
+                // Handle hidden words
+                if(w.dataset.hidden === "true") {
+                    w.style.display = (step >= 2) ? 'inline-block' : 'none'; // Reveal hidden words at step 2
+                    if(step >= 2) w.classList.add('hl-modifier', 'border-dashed');
+                }
+            });
+
+            if (step === 0) {
+                // Raw View
+                return;
+            }
+
+            if (step >= 1) {
+                // Highlight Core (S/V/O)
+                cards[0].classList.add('active');
+                words.forEach(w => {
+                    if (w.dataset.role === 's') w.classList.add('hl-subject');
+                    if (w.dataset.role === 'v') w.classList.add('hl-verb');
+                    if (w.dataset.role === 'o') w.classList.add('hl-object');
+                    // Dim modifiers in step 1 focus
+                    if (w.dataset.role === 'm' && step === 1) w.classList.add('hl-dim');
+                });
+            }
+
+            if (step >= 2) {
+                // Highlight Modifiers
+                cards[1].classList.add('active');
+                words.forEach(w => {
+                    // Remove dim
+                    w.classList.remove('hl-dim');
+                    if (w.dataset.role === 'm') w.classList.add('hl-modifier');
+                });
+            }
+
+            if (step >= 3) {
+                // Logic/Trans
+                cards[2].classList.add('active', 'ring-2', 'ring-indigo-400');
+            }
+        }
+
+        // --- CHART ---
+        function initChart() {
+            const ctx = document.getElementById('radarChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['倒装', '省略', '长主语', '主谓分离', '从句嵌套'],
+                    datasets: [{
+                        label: '考点综合难度',
+                        data: [9, 8, 7, 6, 8],
+                        backgroundColor: 'rgba(99, 102, 241, 0.2)',
+                        borderColor: 'rgb(99, 102, 241)',
+                        pointBackgroundColor: 'rgb(99, 102, 241)',
+                        pointBorderColor: '#fff',
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            ticks: { display: false },
+                            suggestedMin: 0,
+                            suggestedMax: 10
+                        }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+    </script>
+</body>
+</html>
